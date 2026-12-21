@@ -205,6 +205,25 @@ def main() -> None:
         check(lint.returncode == 0, f'{name}: helm lint failed: {lint.stdout}{lint.stderr}')
         report['cases'].append({'case': name, 'render': 'passed', 'yaml_assertions': 'passed', 'lint': 'passed', 'objects': len(documents)})
         print(f'PASS {name}')
+    # Sumo Logic as the only telemetry source, from the guide's own example.
+    guide = (docs / 'references/sumo-logic.md').read_text()
+    example = yaml.safe_load(guide.split('```yaml\n', 1)[1].split('```', 1)[0])
+    example['sumoMcp']['apiUrl'] = 'https://api.us2.sumologic.com'
+    sumo = case_values(base, False, False, 'anthropic')
+    sumo['runner']['mcpServers'] = []
+    sumo['runner']['detection']['scope'] = example['runner']['detection']['scope']
+    sumo['sumoMcp'] = example['sumoMcp']
+    sumo_path = output / 'sumo-only.yaml'
+    sumo_path.write_text(yaml.safe_dump(sumo, sort_keys=False))
+    sumo_render = subprocess.run([args.helm, 'template', 'toko', str(chart), '--namespace', 'tokonoma', '--values', str(sumo_path)], text=True, capture_output=True)
+    check(sumo_render.returncode == 0, sumo_render.stderr)
+    sumo_documents = [d for d in yaml.safe_load_all(sumo_render.stdout) if d]
+    validate_render(sumo_documents, False, False, 'anthropic', expected_model, False)
+    check(environment(sumo_documents, 'toko-sumo-mcp')['SUMO_ACCESS_KEY']['valueFrom']['secretKeyRef'] == {'name': 'sumo-access-key', 'key': 'accessKey'}, 'Sumo access key not wired')
+    check('TOKO_RUNNER_MCP_SUMO_TOKEN' in environment(sumo_documents, 'toko-runner'), 'Runner not connected to the Sumo server')
+    report['cases'].append({'case': 'sumo-only', 'render': 'passed', 'yaml_assertions': 'passed'})
+    print('PASS sumo-only')
+
     # Exercise upgrade rendering with preserved native credentials and both additions.
     upgraded = case_values(base, True, True, 'anthropic')
     upgrade_path = output / 'upgrade-platform-and-access.yaml'

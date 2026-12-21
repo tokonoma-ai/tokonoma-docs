@@ -21,6 +21,7 @@ Run `kubectl` on a workstation with cluster access. Follow [input conventions](i
 | `toko-prometheus-server` | 80 | Prometheus HTTP API; the default target of the MCP's `list_metrics` / `query_metrics` tools (when `prometheus.enabled=true`) |
 | `toko-grafana` | 80 | Dashboards (when `grafana.enabled=true`) |
 | `toko-grafana-mcp-server` | 8000 | Private OSS Grafana MCP subchart API at `/mcp` (when `grafanaMcp.enabled=true`). The runner connects automatically with the shared internal bearer token. No Ingress; independent of the Grafana UI. Health probes use `/healthz` on adapter container port 8081. |
+| `toko-sumo-mcp` | 8000 | Private [Sumo Logic](sumo-logic.md) MCP API at `/mcp`; health at `/health` (when `sumoMcp.enabled=true`). The runner connects automatically with an internal bearer token. No Ingress. |
 | `toko-runner` | 8080 | Built-in POST alert webhooks at `/webhooks/alertmanager` and `/webhooks/datadog`, each registered only with its source token; health at `/health`, metrics at `/metrics` (when `runner.enabled=true`). With `runner.ingress.enabled=true`, the MCP Ingress routes the absolute paths explicitly selected in `runner.ingress.webhookPaths` with `Exact` matching. Select only supported paths; the default `[]` routes none. |
 
 ## MCP client

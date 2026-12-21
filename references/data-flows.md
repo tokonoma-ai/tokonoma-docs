@@ -40,6 +40,7 @@ Your coding agent uses its own model provider. Tokonoma's MCP services and runne
 | Runner: monitoring and automatic investigations | Selected Anthropic API or Amazon Bedrock provider | Service metadata, selected telemetry, alerts, retrieved records, and tool results used to configure monitoring, assess findings, and investigate; results are saved in Tokonoma and sent to configured Slack destinations |
 | Runner: external MCP connections | Configured Datadog, Axiom, or other compatible MCP endpoints | Permitted queries and returned telemetry or code context; query access is separate from incoming alert webhooks |
 | Native Prometheus metric tools | Configured Prometheus-compatible query endpoint | MCP pods send read-only queries and receive metric names, labels, and samples; the calling agent or runner and its model receive results. See [Prometheus setup](prometheus.md). |
+| Sumo Logic MCP server | Your Sumo Logic account's API | Read-only log and span searches, metrics queries, and monitor definitions allowed by the access key; the runner connects to the server inside your cluster, and the model receives the results. See [Sumo Logic setup](sumo-logic.md) |
 | Grafana MCP adapter | Your existing Grafana, which can be private or externally hosted | Read-only queries and telemetry allowed by the Grafana service account; the runner connects to the adapter inside your cluster, and the agent and model receive the results |
 | Optional telemetry backend | Your S3 or GCS bucket | Store and query ingested logs, traces, and configured Kubernetes telemetry; disabled by default |
 | Operational telemetry | Configured Prometheus scrape targets or OpenTelemetry (OTLP) endpoint | Process metrics and traces; an external endpoint receives operational data |
@@ -65,7 +66,7 @@ The generated runner login is verified inside Tokonoma and needs no external ide
 
 The installation pulls images from public ECR and Docker Hub and the embedding model from `registry.ollama.ai`. Optional self-monitoring components can also pull from `quay.io` and `registry.k8s.io`; Grafana downloads its configured data-source plugin from GitHub at startup.
 
-Allow the Anthropic API, or the Bedrock endpoint in your region, for analysis and the runner. Add only the integrations you enable: Slack's API and Socket Mode WebSocket destinations, Grafana and configured MCP endpoints, your identity provider, and object-storage endpoints. Object-storage workloads may also need the cloud provider's identity/token services. Workload identity, bucket access, and private routing must be set up by your platform team before installation.
+Allow the Anthropic API, or the Bedrock endpoint in your region, for analysis and the runner. Add only the integrations you enable: Slack's API and Socket Mode WebSocket destinations, Grafana, your Sumo Logic API address, and configured MCP endpoints, your identity provider, and object-storage endpoints. Object-storage workloads may also need the cloud provider's identity/token services. Workload identity, bucket access, and private routing must be set up by your platform team before installation.
 
 Image and model downloads need network access during startup unless you have supplied compatible mirrors and preloaded assets. A fully disconnected installation is not validated by this guide.
 
