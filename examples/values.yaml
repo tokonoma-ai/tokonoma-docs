@@ -153,6 +153,14 @@ runner:
   #       name: toko-runner-github
   #       key: token
 
+# Sumo Logic: optional read-only query server; see references/sumo-logic.md.
+# It connects the runner itself: do not add a sumo entry to runner.mcpServers.
+# sumoMcp:
+#   enabled: true
+#   apiUrl: REPLACE_WITH_SUMO_API_URL # For example https://api.us2.sumologic.com.
+#   accessKeySecret: # Create this Secret using references/sumo-logic.md.
+#     name: sumo-access-key
+
 # Grafana: optional query adapter, separate from Tokonoma's self-monitoring UI.
 # Uncomment this section if you use Grafana; obtain its base URL from its administrator.
 # grafanaMcp:

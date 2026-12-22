@@ -13,7 +13,7 @@ Tokonoma is a reliability teammate for engineers operating production services. 
 
 Start with [Using Tokonoma](using-tokonoma.md) for a first investigation, an illustrative result, Slack commands, and a glossary.
 
-Tokonoma can query existing providers such as Grafana, Datadog, and Axiom; you do not need to move your telemetry. Its optional telemetry platform provides storage and querying in your cloud when you want to ingest logs and traces there. Choose it for that need, after checking storage, retention, and operating costs, rather than enabling it just to connect an existing provider.
+Tokonoma can query existing providers such as Grafana, Datadog, Sumo Logic, and Axiom; you do not need to move your telemetry. Its optional telemetry platform provides storage and querying in your cloud when you want to ingest logs and traces there. Choose it for that need, after checking storage, retention, and operating costs, rather than enabling it just to connect an existing provider.
 
 ## Choose the deployment path
 

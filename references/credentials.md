@@ -12,7 +12,7 @@ Prepare the credentials needed for your [installation](install.md#2-prepare-your
 | Slack app-level token (`xapp-`) | Your Slack app's **Basic Information** page, with `connections:write` | `credentials.slackAppToken` | Slack Socket Mode; supply both Slack tokens together |
 | TypeSafe API key (optional) | Your TypeSafe administrator | `runner.detection.judge.apiKeySecretRef` | The optional TypeSafe/Jev monitoring Judge; the runner uses its Anthropic engine instead when this reference is unset |
 
-Add only the credentials required by your selected [telemetry connection](integrations.md#mcp-connections), such as a Grafana Viewer token or a provider's API credentials. Existing providers need query access while either automatic feature is enabled. A newly selected telemetry platform supplies native query tools; application collection and data-dependent checks follow [Tokonoma setup](customer-telemetry.md). Reuse existing working connections and Secrets.
+Add only the credentials required by your selected [telemetry connection](integrations.md#mcp-connections), such as a Grafana Viewer token, a [Sumo Logic access key](sumo-logic.md#1-create-a-read-only-access-key), or a provider's API credentials. Existing providers need query access while either automatic feature is enabled. A newly selected telemetry platform supplies native query tools; application collection and data-dependent checks follow [Tokonoma setup](customer-telemetry.md). Reuse existing working connections and Secrets.
 
 For alert delivery, generate an [Alertmanager receiver token](alert-investigations.md#before-you-start) or prepare the [Datadog token](datadog-alerts.md). With no alert sender, omit receiver credentials and record **none configured**; keep monitoring or Slack-requested investigations enabled instead. A configured receiver does not prove that any sender is connected.
 
@@ -35,6 +35,8 @@ The default machine Secret is `toko-runner-oauth`, with keys `clientId` and `cli
 Preserve a recoverable copy of this Secret. If it is lost, restore it before the next Helm run to avoid generating a new credential. An existing retained Secret with missing keys, a mismatched client ID, or an empty or whitespace-padded secret is rejected until repaired or restored.
 
 The Grafana caller token authenticates the runner to the adapter. It does not replace the customer-supplied Grafana Viewer token. [Offline rendering](#offline-rendering) needs stable credentials supplied separately.
+
+With `sumoMcp` enabled, Helm also generates `toko-sumo-mcp-auth`, the token the runner presents to the Sumo Logic server. Upgrades reuse it. Unlike the Secrets above, it is deleted when you disable the server or uninstall, and generated again when needed.
 
 ## Supply credentials in commands
 
@@ -102,7 +104,7 @@ runner:
 
 ## Offline rendering
 
-Client-only `helm template` and GitOps rendering cannot look up the [generated Secrets](#what-helm-creates). Supply stable `postgres.auth.password` and `grafanaMcp.auth.token` values with `--set-literal`, or use externally managed Secrets, before rendering. Use the [explicit native machine credential](alert-investigations.md#gitops-or-an-existing-native-machine-secret) for the runner. Repeatedly generating new passwords can break an existing installation.
+Client-only `helm template` and GitOps rendering cannot look up the [generated Secrets](#what-helm-creates). Supply stable `postgres.auth.password` and `grafanaMcp.auth.token` values with `--set-literal`, or use externally managed Secrets, before rendering. With `sumoMcp` enabled, create a Secret holding a random token and name it in `sumoMcp.authSecretRef`. Use the [explicit native machine credential](alert-investigations.md#gitops-or-an-existing-native-machine-secret) for the runner. Repeatedly generating new passwords can break an existing installation.
 
 For external references, use `postgres.auth.existingSecret` with `postgres.auth.secretKey`; the [external PostgreSQL example](external-postgres.md#3-save-the-values) shows the shape. Use the commented Secret alternatives in the [values example](../examples/values.yaml). For token changes, follow [credential rotation](#renew-and-rotate). Rendering does not check third-party token permissions; verify the integration after deployment.
 
@@ -124,6 +126,8 @@ Use this table for changes that need a manual restart. Names shown are the defau
 | Optional TypeSafe Judge key | `toko-runner` |
 | Grafana Viewer token, including direct `grafanaMcp.grafana.apiKey` | `toko-grafana-mcp-server` |
 | Grafana adapter caller token | `toko-grafana-mcp-server`, `toko-runner` |
+| Sumo Logic access key | `toko-sumo-mcp` |
+| Sumo Logic server caller token | `toko-sumo-mcp`, `toko-runner` |
 
 For each affected Deployment, replace `REPLACE_WITH_DEPLOYMENT_NAME` with its name and run:
 

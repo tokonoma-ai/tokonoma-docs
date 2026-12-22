@@ -8,6 +8,7 @@ Tokonoma connects to compatible remote Model Context Protocol (MCP) servers for 
 | GitHub | Read permitted source code and commit history during investigations | [GitHub example](#github-example) |
 | Existing Prometheus | Native metric queries for installations with the telemetry platform enabled | [Prometheus setup](prometheus.md) |
 | Amazon CloudWatch | Metrics, alarms, and Logs Insights through a self-hosted AWS Labs MCP server | [CloudWatch setup](cloudwatch.md) |
+| Sumo Logic | Logs, trace spans, metrics, and monitors through a read-only MCP server the chart runs | [Sumo Logic setup](sumo-logic.md) |
 | Existing Grafana | Private OSS Grafana MCP adapter queries permitted data sources for monitoring and investigations | [Alert investigations](alert-investigations.md#install-with-oss-grafana-mcp) |
 | Alert webhooks | Deliver alerts to the runner; separate from MCP query access | [Alertmanager or Grafana Alerting](alert-investigations.md), [Datadog alerts](datadog-alerts.md) |
 | Slack | Use the native Tokonoma app, or connect Claude to Tokonoma | [Tokonoma app](slack-app.md), [Claude in Slack](claude-in-slack.md) |
@@ -27,7 +28,7 @@ The runner supports remote Streamable HTTP MCP endpoints with Secret-backed bear
 
 Uncomment the matching `runner.mcpServers` entries in [values.yaml](../examples/values.yaml). Keep all servers in one list and preserve existing entries.
 
-- Use unique lowercase names with hyphens rather than underscores. Reserve `toko`, and `grafana` when the bundled Grafana adapter is enabled.
+- Use unique lowercase names with hyphens rather than underscores. Reserve `toko`, `grafana` when the bundled Grafana adapter is enabled, and `sumo` when `sumoMcp` is enabled.
 - Obtain the full MCP endpoint from the provider. It must be reachable from the runner; use HTTPS for external connections.
 - Set `kind: telemetry` for monitoring sources or `kind: source-control` for code access.
 - Set `expectedTools` to exact tool names advertised by that server, without an `mcp__` prefix. Empty or missing entries permit no calls. Every listed tool is available to unattended monitoring setup, refreshes, and investigations. Permit read-only tools only, with credentials restricted to the required read access.

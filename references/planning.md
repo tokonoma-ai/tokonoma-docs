@@ -25,7 +25,7 @@ The chart targets **baseline Pod Security**. The bundled PostgreSQL and Ollama i
 
 The core chart declares no Kubernetes version support range. The optional Grafana adapter requires Kubernetes 1.25 or later; that is an adapter prerequisite, not a claim that every Kubernetes release from 1.25 onward is supported. Confirm the chosen cluster version, storage driver, and ingress controller with your platform owner and Tokonoma. Check [network destinations](data-flows.md#network-destinations), a default StorageClass, and volume provisioning before Helm installation.
 
-Inspect the distributed chart with `helm show values oci://public.ecr.aws/tokonoma/charts/tokonoma`. Optional components add their own requests, storage, and policy requirements.
+Inspect the distributed chart with `helm show values oci://public.ecr.aws/tokonoma/charts/tokonoma`. Optional components add their own requests, storage, and policy requirements. The [Sumo Logic server](sumo-logic.md) requests 50m CPU and 128 MiB of memory, with a 512 MiB limit and no storage.
 
 ## Model and infrastructure cost
 
