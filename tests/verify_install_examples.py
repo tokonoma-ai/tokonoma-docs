@@ -224,6 +224,19 @@ def main() -> None:
     report['cases'].append({'case': 'sumo-only', 'render': 'passed', 'yaml_assertions': 'passed'})
     print('PASS sumo-only')
 
+    # Rootly beside Sumo Logic, from the integrations guide's own example.
+    section = (docs / 'references/integrations.md').read_text().split('## Rootly example', 1)[1]
+    sumo['runner']['mcpServers'] = yaml.safe_load(section.split('```yaml\n', 1)[1].split('```', 1)[0])['runner']['mcpServers']
+    rootly_path = output / 'sumo-and-rootly.yaml'
+    rootly_path.write_text(yaml.safe_dump(sumo, sort_keys=False))
+    rootly_render = subprocess.run([args.helm, 'template', 'toko', str(chart), '--namespace', 'tokonoma', '--values', str(rootly_path)], text=True, capture_output=True)
+    check(rootly_render.returncode == 0, rootly_render.stderr)
+    runner_env = environment([d for d in yaml.safe_load_all(rootly_render.stdout) if d], 'toko-runner')
+    check(runner_env['TOKO_RUNNER_MCP_ROOTLY_TOKEN']['valueFrom']['secretKeyRef'] == {'name': 'toko-runner-rootly', 'key': 'token'}, 'Rootly key not wired')
+    check('TOKO_RUNNER_MCP_SUMO_TOKEN' in runner_env, 'Sumo connection lost beside Rootly')
+    report['cases'].append({'case': 'sumo-and-rootly', 'render': 'passed', 'yaml_assertions': 'passed'})
+    print('PASS sumo-and-rootly')
+
     # Exercise upgrade rendering with preserved native credentials and both additions.
     upgraded = case_values(base, True, True, 'anthropic')
     upgrade_path = output / 'upgrade-platform-and-access.yaml'
