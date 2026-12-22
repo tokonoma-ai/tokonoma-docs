@@ -1,6 +1,6 @@
 # Connect Sumo Logic
 
-Tokonoma queries Sumo Logic through a read-only MCP server that the chart runs in your cluster. You supply an access key and your account's API address; Helm deploys the server and connects the runner to it. This needs chart 0.50.0 or later.
+Tokonoma queries Sumo Logic through a read-only MCP server that the chart runs in your cluster. You supply an access key and your account's API address; Helm deploys the server and connects the runner to it. This needs chart 0.50.0 or later and toko-mcp 0.98.2 or later; if you pin `mcp.image.tag`, pin 0.98.2 or later.
 
 This connection supplies telemetry query access for [Agentic Monitoring](agentic-monitoring.md) and [automatic investigations](alert-investigations.md). It does not deliver Sumo Logic alerts to the runner.
 
