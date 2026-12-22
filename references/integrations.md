@@ -9,6 +9,7 @@ Tokonoma connects to compatible remote Model Context Protocol (MCP) servers for 
 | Existing Prometheus | Native metric queries for installations with the telemetry platform enabled | [Prometheus setup](prometheus.md) |
 | Amazon CloudWatch | Metrics, alarms, and Logs Insights through a self-hosted AWS Labs MCP server | [CloudWatch setup](cloudwatch.md) |
 | Sumo Logic | Logs, trace spans, metrics, and monitors through a read-only MCP server the chart runs | [Sumo Logic setup](sumo-logic.md) |
+| Rootly | Alerts, alert routes, and escalation policies through Rootly's hosted MCP server | [Rootly example](#rootly-example) |
 | Existing Grafana | Private OSS Grafana MCP adapter queries permitted data sources for monitoring and investigations | [Alert investigations](alert-investigations.md#install-with-oss-grafana-mcp) |
 | Alert webhooks | Deliver alerts to the runner; separate from MCP query access | [Alertmanager or Grafana Alerting](alert-investigations.md), [Datadog alerts](datadog-alerts.md) |
 | Slack | Use the native Tokonoma app, or connect Claude to Tokonoma | [Tokonoma app](slack-app.md), [Claude in Slack](claude-in-slack.md) |
@@ -30,7 +31,7 @@ Uncomment the matching `runner.mcpServers` entries in [values.yaml](../examples/
 
 - Use unique lowercase names with hyphens rather than underscores. Reserve `toko`, `grafana` when the bundled Grafana adapter is enabled, and `sumo` when `sumoMcp` is enabled.
 - Obtain the full MCP endpoint from the provider. It must be reachable from the runner; use HTTPS for external connections.
-- Set `kind: telemetry` for monitoring sources or `kind: source-control` for code access.
+- Set `kind: telemetry` for monitoring sources, `kind: source-control` for code access, or `kind: alerting` for alert routing. Monitoring checks run only on `kind: telemetry` servers.
 - Set `expectedTools` to exact tool names advertised by that server, without an `mcp__` prefix. Empty or missing entries permit no calls. Every listed tool is available to unattended monitoring setup, refreshes, and investigations. Permit read-only tools only, with credentials restricted to the required read access.
 
 Automatic investigations and Agentic Monitoring require telemetry query access. Monitoring tools must also cover the selected cluster and namespaces. Alert webhooks and code-only connections do not supply telemetry access. Results are sent to the selected model provider; review [data flows](data-flows.md).
@@ -77,3 +78,33 @@ These credentials provide query access. To receive monitor alerts too, follow [D
 Use the generic telemetry entry with `name: axiom`. Set its URL to `https://mcp.axiom.co/mcp?org-id=REPLACE_WITH_AXIOM_ORG_ID`, using the organization ID from Axiom. Reference an Axiom personal access token through `authSecretRef`. This follows [Axiom's header-based authentication](https://axiom.co/docs/console/intelligence/mcp-server#header-based-authentication).
 
 Start with the read-only tools `listDatasets`, `getDatasetFields`, and `queryDataset`, confirming they are available to your account. Add other tools only as needed; see [Axiom's tool reference](https://axiom.co/docs/console/intelligence/mcp-server/tools). Axiom's hosted MCP service routes query results through US infrastructure. This connection provides query access; it does not add an Axiom alert receiver.
+
+## Rootly example
+
+Rootly shows Tokonoma which alerts fired and who receives them. It is not a telemetry source, so also connect one. This connection does not deliver Rootly alerts to the runner.
+
+1. In Rootly, create an API key under **Account > Manage API keys**. The URL below hides Rootly's write tools and refuses changes. For a stronger guarantee, use a key whose role can only read, such as a personal key of a view-only user. See [Rootly's MCP guide](https://docs.rootly.com/integrations/mcp-server).
+2. Use [Prepare credentials](#2-prepare-credentials) to store the raw key in a Secret: the example uses `toko-runner-rootly`, key `token`.
+3. Add this entry to your `runner.mcpServers` list:
+
+```yaml
+runner:
+  mcpServers:
+    - name: rootly
+      kind: alerting
+      url: https://mcp.rootly.com/mcp?toolsets=core,alerts&readonly=true
+      expectedTools:
+        - list_alerts
+        - get_alert
+        - list_alert_routes
+        - get_alert_route
+        - list_alert_urgencies
+        - list_escalation_policies
+      authSecretRef:
+        name: toko-runner-rootly
+        key: token
+```
+
+Do not add `list_alerts_sources` or `get_alerts_source`. They only read, but their results can include each alert source's webhook secret, which would reach the model provider.
+
+If Agentic Monitoring is enabled, tell setup what Rootly holds by adding a sentence to `runner.detection.scope.notes`: `Rootly holds alert routing: read it with the rootly server's list_alert_routes and list_escalation_policies.` Also name the tool that lists your alert rules, which usually live in your telemetry provider. Changing the notes starts monitoring setup again.

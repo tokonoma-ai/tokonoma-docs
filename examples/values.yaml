@@ -145,6 +145,7 @@ runner:
   #     #     secretRef:
   #     #       name: REPLACE_WITH_DATADOG_APP_KEY_SECRET_NAME
   #     #       key: REPLACE_WITH_DATADOG_APP_KEY_SECRET_KEY
+  #   # Rootly alert routing: copy the entry in references/integrations.md#rootly-example.
   #   - name: github # Optional code access; see references/integrations.md#github-example.
   #     kind: source-control
   #     url: https://api.githubcopilot.com/mcp/readonly
