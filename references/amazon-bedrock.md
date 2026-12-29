@@ -18,11 +18,11 @@ IAM roles are not supported for this path yet. Note the key's expiry date: when 
 
 ## Check the model is available
 
-The chart's default model is `claude-sonnet-5-5`. Confirm the region offers an inference profile for it:
+The chart's default model is `claude-sonnet-5-6`. Confirm the region offers an inference profile for it:
 
 ```bash
 aws bedrock list-inference-profiles --region REPLACE_WITH_REGION \
-  --query "inferenceProfileSummaries[?contains(inferenceProfileId, 'anthropic.claude-sonnet-5-5')].inferenceProfileId"
+  --query "inferenceProfileSummaries[?contains(inferenceProfileId, 'anthropic.claude-sonnet-5-6')].inferenceProfileId"
 ```
 
 Tokonoma adds the region's prefix itself: `us.` for `us-*`, `eu.` for `eu-*`, `apac.` for `ap-*`, `us-gov.` for `us-gov-*`, and `global.` elsewhere. This has been validated in `us-west-2`; test another region before relying on it.
@@ -51,7 +51,7 @@ llm:
 
 Leave `llm.model` as a bare identifier. The MCP server's features need Claude 4.7 or later on Bedrock.
 
-To pin one profile for the runner, set `runner.engine.model`, for example to `us.anthropic.claude-sonnet-5-5`.
+To pin one profile for the runner, set `runner.engine.model`, for example to `us.anthropic.claude-sonnet-5-6`.
 
 The render fails, naming the fix, if `llm.region` or `llm.apiKeySecret.name` is missing, or if an Anthropic key field is still set.
 
@@ -94,7 +94,7 @@ On toko-mcp 0.84.0, the **Models** section says that Bedrock access is unchecked
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `Invocation of model ID anthropic.claude-… with on-demand throughput isn't supported` | The `anthropic.` form of a model identifier | Use the bare identifier, or a region-prefixed profile such as `us.anthropic.claude-sonnet-5-5` |
+| `Invocation of model ID anthropic.claude-… with on-demand throughput isn't supported` | The `anthropic.` form of a model identifier | Use the bare identifier, or a region-prefixed profile such as `us.anthropic.claude-sonnet-5-6` |
 | `The provided model identifier is invalid` | The identifier doesn't exist in this region | Check it with the command above |
 | Runner works, Slack questions and duplicate review don't | toko-mcp image older than 0.84.0, or a model older than Claude 4.7 | Upgrade the image or choose a newer model |
 | Status says Bedrock rejected the credentials | The key expired, was revoked, or isn't allowed to use the model | [Rotate the key](credentials.md#renew-and-rotate) or fix its permissions |
