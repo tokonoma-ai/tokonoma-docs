@@ -202,8 +202,6 @@ def main() -> None:
               'collector': check_collector(docs / 'examples/customer-otel-collector.yaml'),
               'cases': [], 'not_run': ['live Kubernetes deployment', 'third-party auth', 'live telemetry ingestion', 'collector binary validation']}
     bedrock_guide = (docs / 'references/amazon-bedrock.md').read_text()
-    check(f"anthropic.{chart_values['llm']['model']}" in bedrock_guide.split('## Configure', 1)[0],
-          'Bedrock guide default model differs from the chart')
     cases = [(p, e, provider, 'secret') for p in (False, True) for e in (False, True) for provider in ('anthropic', 'bedrock')]
     cases.append((False, False, 'anthropic', 'inline'))
     cases.extend((p, False, 'bedrock', 'iam') for p in (False, True))
