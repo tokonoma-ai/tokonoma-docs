@@ -28,7 +28,6 @@ Prepare the runner in your saved `values.yaml`. Follow [credential setup](creden
 |---|---|---|
 | `REPLACE_WITH_ALERTMANAGER_TOKEN` | High-entropy shared token created by the operator and also configured on the sender | Alertmanager or Grafana alerts |
 | `REPLACE_WITH_GRAFANA_URL`, `REPLACE_WITH_GRAFANA_VIEWER_TOKEN` | Existing Grafana URL and Viewer service-account token with the required data-source permissions | Grafana MCP adapter |
-| Existing runner machine Secret and matching client declaration | Your secret-management workflow or selected [credential provider](oauth.md#1-prepare-the-provider) | GitOps, offline rendering, an existing credential, or an external MCP; generated automatically for the standard install |
 | `REPLACE_WITH_WEBHOOK_HOSTNAME` | Approved HTTPS hostname from the platform team for the selected webhook route or relay | External alert sender |
 | `REPLACE_WITH_MCP_HOSTNAME`, `REPLACE_WITH_TLS_SECRET_NAME` | Existing MCP hostname and TLS Secret from [ingress setup](public-mcp-ingress.md) | Shared MCP Ingress example only |
 
@@ -42,19 +41,19 @@ openssl rand -hex 32
 
 Copy the printed value into `REPLACE_WITH_ALERTMANAGER_TOKEN` in the installation command and configure the same value on the sender.
 
-For externally managed Secrets or offline rendering, follow [credentials](credentials.md#use-existing-kubernetes-secrets). Use the generated machine login below for standard authenticated installs, or its explicit setup for existing credentials. Preserve existing authentication and credentials on upgrades.
+See the instructions for [external Secrets](credentials.md#use-existing-kubernetes-secrets) or [offline rendering](credentials.md#offline-rendering). Preserve existing authentication and credentials on upgrades.
 
 ## Prepare runner credentials when MCP authentication is enabled
 
-For a normal Helm install, leave `runner.tokoMcp.url` and `runner.tokoMcp.oauthClientSecretRef` unset. With the runner and MCP authentication enabled, the chart creates a native machine client and retained Secret, mounts its verification secret in both MCP instances, and connects the runner automatically. Use `mcp.auth.provider: none`; no Cognito or Google credential provider is needed. The [native-auth release prerequisite](upgrading.md#native-machine-authentication-release-prerequisite) applies.
+For a generated local login, leave `runner.tokoMcp.url` and `runner.tokoMcp.oauthClientSecretRef` unset. With the runner and MCP authentication enabled, the chart creates a native machine client and retained Secret, mounts its verification secret in both MCP instances, and connects the runner automatically. Use `mcp.auth.provider: none`; no Cognito or Google credential provider is needed. The [native-auth release prerequisite](upgrading.md#native-machine-authentication-release-prerequisite) applies.
 
-The default client ID is `toko-runner` and the Secret is `toko-runner-oauth`, with `clientId` and `clientSecret` keys. Names follow chart name overrides. Helm reuses the Secret on upgrades and retains it when the runner is disabled or the release is removed. Preserve the identity and Secret; changing the client ID can change ownership of private records. Do not copy this backend credential into a coding agent or browser.
+The default client ID is `toko-runner` and the Secret is `toko-runner-oauth`, with `clientId` and `clientSecret` keys. Names follow chart name overrides. The chart reuses the Secret on upgrades and retains it when the runner is disabled or the release is removed. Preserve the identity and Secret; changing the client ID can change ownership of private records. Do not copy this backend credential into a coding agent or browser.
 
 Add [Google Workspace](google-saml.md) or [Okta SAML](okta-saml.md) for individual human sign-in before shared access. Keep the internal machine login separate from employee identities and external integration credentials.
 
-### GitOps or an existing native machine Secret
+### Use an existing native machine Secret
 
-Client-only rendering cannot reuse cluster Secrets. For GitOps, offline rendering, or a customer-managed native credential, supply a stable Secret and declare its client explicitly. [Prepare the release namespace](credentials.md#prepare-the-namespace-for-secrets), then create the Secret only if it does not already exist. Fill these placeholders locally:
+Reference a stable Secret and declare its client explicitly. [Prepare the release namespace](credentials.md#prepare-the-namespace-for-secrets), then create the Secret only if it does not already exist. Fill these placeholders locally:
 
 ```sh
 kubectl --context REPLACE_WITH_KUBE_CONTEXT -n tokonoma create secret generic toko-runner-oauth \

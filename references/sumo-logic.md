@@ -35,6 +35,8 @@ See Sumo Logic's guides to [roles](https://help.sumologic.com/docs/manage/users-
 
 ## 2. Create the Secret
 
+Supply the Sumo Logic access key. The chart creates a separate caller token for the runner. To supply your own caller token, set `sumoMcp.authSecretRef.name` and `sumoMcp.authSecretRef.key`.
+
 [Prepare the release namespace](credentials.md#prepare-the-namespace-for-secrets), then replace the credential placeholders locally before running:
 
 ```sh
@@ -70,7 +72,7 @@ Use the `notes` to tell monitoring setup what your data does not show, such as w
 
 Do not add your own `sumo` entry to `runner.mcpServers`; the chart adds it with the server's read-only tools.
 
-For a new deployment, use the [installation command](install.md#3-install). For an existing release, [apply the configuration change](upgrading.md#before-changing-configuration). When Helm renders without access to the cluster, as in GitOps, also follow [offline rendering](credentials.md#offline-rendering).
+For a new deployment, use the [installation command](install.md#3-install). For an existing release, [apply the configuration change](upgrading.md#before-changing-configuration).
 
 ## 4. Check access
 
@@ -100,4 +102,4 @@ kubectl --context REPLACE_WITH_KUBE_CONTEXT -n tokonoma rollout restart deploy/t
 
 Then delete the old key in Sumo Logic.
 
-To remove the connection, set `sumoMcp.enabled: false` and apply the configuration. Then delete the Secret and the access key.
+To remove the connection, set `sumoMcp.enabled: false` and apply the configuration. Then delete the access key Secret and revoke the key in Sumo Logic. The [generated caller Secret](uninstall.md#remove-the-release) remains until you delete it.

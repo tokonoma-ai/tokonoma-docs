@@ -20,7 +20,7 @@ For human SAML login, use [Google Workspace](google-saml.md) or [Okta](okta-saml
 
 ## Internal machine login
 
-The [installation example](../examples/values.yaml) enables authentication with `provider: none` and `baseUrl: http://localhost:8000`, keeps ingress disabled, and leaves the runner's local URL and credential reference unset. Helm generates and connects the machine client. No provider setup or secret copying is needed. For GitOps or a customer-managed Secret, follow the [explicit native client setup](alert-investigations.md#gitops-or-an-existing-native-machine-secret).
+The [installation example](../examples/values.yaml) enables authentication with `provider: none` and `baseUrl: http://localhost:8000`, keeps ingress disabled, and leaves the runner's local URL and credential reference unset. The chart generates and connects the machine client. No provider setup or secret copying is needed. To use your own Secret, follow the [explicit native client setup](alert-investigations.md#use-an-existing-native-machine-secret).
 
 This machine-only configuration has no employee sign-in method. Keep MCP private and use the local UI for operator access. Add SAML or another approved human login before connecting engineers' coding agents. Do not distribute the internal runner credential.
 
