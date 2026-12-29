@@ -6,13 +6,13 @@ The MCP server makes its own model calls for these features, to the Anthropic AP
 - Slack triage: interpreting `@Tokonoma` questions when [multiplayer is enabled](slack-app.md#optional-incident-sessions) and, when automatic recall is enabled, deciding which memories to post in response to alerts. With multiplayer off, unmatched mentions return help without model interpretation or memory recall.
 - Slack incident timelines, when multiplayer is enabled.
 
-These features are required for a complete Tokonoma installation. They turn on by default with a shared API key or Bedrock IAM role. Only Anthropic API and Amazon Bedrock credentials are supported. This guide applies to chart [0.41.0](upgrading.md#one-anthropic-key-040x-to-0410-or-later) or later.
+These features are required for a complete Tokonoma installation. They turn on by default with a shared API key or Bedrock IAM role. Only Anthropic API and Amazon Bedrock credentials are supported. For the Anthropic API, this guide applies to chart [0.41.0](upgrading.md#one-anthropic-key-040x-to-0410-or-later) or later.
 
 ## If the features are off
 
 Search can still collapse identical re-saves, but model-based duplicate review, Slack triage, and timelines stop. Existing reviewed records stay collapsed; other similar records remain separate.
 
-The features are also off when the server has no credential for the selected model provider, for example when a legacy setup puts its only credential in `runner.extraEnv`. The install notes printed by Helm say so.
+In API key mode, the features are also off when the server has no key for the selected provider, for example when a legacy setup puts its only credential in `runner.extraEnv`. The install notes printed by Helm say so.
 
 ## Configure model access
 

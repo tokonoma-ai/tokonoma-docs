@@ -201,20 +201,26 @@ def main() -> None:
               'source_sha256': hashlib.sha256(source_text.encode()).hexdigest(),
               'collector': check_collector(docs / 'examples/customer-otel-collector.yaml'),
               'cases': [], 'not_run': ['live Kubernetes deployment', 'third-party auth', 'live telemetry ingestion', 'collector binary validation']}
+    bedrock_guide = (docs / 'references/amazon-bedrock.md').read_text()
+    check(f"anthropic.{chart_values['llm']['model']}" in bedrock_guide.split('## Configure', 1)[0],
+          'Bedrock guide default model differs from the chart')
     cases = [(p, e, provider, 'secret') for p in (False, True) for e in (False, True) for provider in ('anthropic', 'bedrock')]
     cases.append((False, False, 'anthropic', 'inline'))
-    cases.append((False, False, 'bedrock', 'iam'))
+    cases.extend((p, False, 'bedrock', 'iam') for p in (False, True))
     for platform, exposed, provider, auth in cases:
         inline = auth == 'inline'
         name = f'{"platform" if platform else "external"}-{"exposed" if exposed else "private"}-{provider}' + ('-inline' if inline else '')
         values = case_values(base, platform, exposed, provider, inline)
         if auth == 'iam':
             name += '-iam'
-            section = (docs / 'references/amazon-bedrock.md').read_text().split('### IAM role', 1)[1]
+            section = bedrock_guide.split('### IAM role', 1)[1]
             example = yaml.safe_load(section.split('```yaml\n', 1)[1].split('```', 1)[0])
             values['llm'] = example['llm']
             values['runner'].update(example['runner'])
-            values['objectStorage'] = example['objectStorage']
+            if platform:
+                values['mcp']['storage'].setdefault('s3', {}).update(example['objectStorage'])
+            else:
+                values['objectStorage'] = example['objectStorage']
         path = output / f'{name}.yaml'
         path.write_text(yaml.safe_dump(values, sort_keys=False))
         render = subprocess.run([args.helm, 'template', 'toko', str(chart), '--namespace', 'tokonoma', '--values', str(path)], text=True, capture_output=True)
