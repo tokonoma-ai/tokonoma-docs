@@ -13,6 +13,8 @@ Run the commands from the existing installation's working directory on an author
 
 ## Before changing configuration
 
+For existing Argo CD apps, remove tracking metadata from chart-generated Secrets before the upgrade sync to prevent pruning. Adjust the namespace and omit or rename Secrets as needed. Run `kubectl -n tokonoma label secret toko-postgres toko-runner-oauth toko-sumo-mcp-auth app.kubernetes.io/instance-` and `kubectl -n tokonoma annotate secret toko-postgres toko-runner-oauth toko-sumo-mcp-auth argocd.argoproj.io/tracking-id-`. Fresh installs need no action.
+
 Review the deployed revision and saved configuration before changing settings. The commands below use the latest released chart, so applying a configuration change can also upgrade the chart. Confirm that this is within the customer's requested change, and complete the upgrade preparation below before applying it. Record the current revision for possible rollback:
 
 ```sh
@@ -85,6 +87,8 @@ kubectl --context REPLACE_WITH_KUBE_CONTEXT -n tokonoma rollout status deploymen
 Use the Deployment names in your release. Restart only workloads whose rolling images you intend to update. During runner rollout, investigations pause.
 
 Confirm readiness and `/health` with the [installation checks](install.md#4-verify). Restart the MCP deployments after a license change; see [credentials](credentials.md). Optional integration checks can then verify model requests, Slack permissions, and alert delivery; Helm's wait does not test these.
+
+To go back to a chart version before the bootstrap Job, run `helm upgrade` with that version. Helm adopts the retained Secrets and keeps their current values. `helm rollback` restores the Secret values stored in the older revision.
 
 Helm rollback restores chart resources and values, not database state, deleted objects, or revoked credentials. Review application and database compatibility before rolling back; use your backups when a state migration cannot be reversed.
 
@@ -164,13 +168,13 @@ The generated runner login requires application v0.76.0 or later and chart 0.39.
 
 Chart 0.39.0 also permits monitoring-only or Slack-requested investigations without an alert receiver token. With no alert sender, keep `runner.detection.enabled` or `runner.destinations.slackApp.enabled` true. Preserve credentials for receivers that are still in use; removing an Alertmanager or Datadog token disables that receiver.
 
-With generated machine credentials, the first upgrade of a new installation restarts both MCP instances and the runner once. Credentials stay unchanged and existing tokens remain valid.
+Switching to the bootstrap Job can restart both MCP instances and the runner once. The generated credentials stay unchanged.
 
 For an existing installation, preserve its provider, declared clients, client IDs, and `runner.tokoMcp.oauthClientSecretRef`. Remove obsolete copies of the runner credential variables from `mcp.extraEnv`; the read-only UI needs no sign-in or machine credential setup. Remove `runner.extraEnv` entries only when they duplicate the runner's chart-managed credential references. Preserve other environment overrides. Follow the normal configuration-change procedure with a compatible released chart and application, then verify the runner.
 
 When `runner.tokoMcp.url` targets an external MCP, preserve its explicit credential reference even if local MCP authentication is disabled. Those remote credentials configure the runner only; keep local MCP authentication independent.
 
-Do not replace an existing external client with a new generated client without an identity migration plan. Client IDs identify record owners. For GitOps or client-only rendering, use the [explicit native credential](alert-investigations.md#gitops-or-an-existing-native-machine-secret) instead of rendering a fresh random Secret repeatedly.
+Do not replace an existing external client with a new generated client without an identity migration plan. Client IDs identify record owners.
 
 ## Authentication
 

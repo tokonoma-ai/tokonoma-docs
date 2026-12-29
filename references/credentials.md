@@ -22,21 +22,27 @@ The MCP server and runner share one Anthropic key, supplied inline or through `l
 
 A valid Tokonoma license is required for full-body recalls, but not search, saving, or skill discovery. An API key cannot replace it and does not enable the runner.
 
-## What Helm creates
+## What the chart creates
 
-Normal Helm installs generate the bundled PostgreSQL password, the runner's machine login, and, when the Grafana adapter is enabled, its private caller token. You do not need to create these for the standard installation. Helm reuses their existing Secrets on upgrades; these Secrets survive uninstall. Preserve them when disabling components or upgrading.
+The bootstrap Job creates missing internal Secrets before Helm installs and upgrades. It reuses existing values.
+
+The Role grants `get` on the named Secrets and `create` on Secrets in the release namespace. When generating the Sumo token, it also grants `patch` on that Secret alone. The Job uses it only to add `helm.sh/resource-policy: keep` to the legacy Sumo Secret. Supplying existing Secrets for all enabled components removes the Job and its RBAC.
+
+| Internal Secret | Default name | Optional existing Secret |
+| --- | --- | --- |
+| Bundled PostgreSQL password | `toko-postgres` | `postgres.auth.existingSecret` with `postgres.auth.secretKey` |
+| Local runner OAuth client | `toko-runner-oauth` | `runner.tokoMcp.oauthClientSecretRef.name` and a [matching client](alert-investigations.md#use-an-existing-native-machine-secret) |
+| Sumo MCP caller token | `toko-sumo-mcp-auth` | `sumoMcp.authSecretRef.name` with `sumoMcp.authSecretRef.key` |
+
+An explicit `postgres.auth.password` also skips generation. Generated Secrets [survive uninstall](uninstall.md#remove-the-release). Keep the PostgreSQL Secret with the database volume.
 
 The generated runner login requires the matching public application and chart releases in the [release prerequisite](upgrading.md#native-machine-authentication-release-prerequisite).
 
-With generated machine credentials, the first upgrade of a new installation restarts both MCP instances and the runner once. Credentials stay unchanged and existing tokens remain valid. See the [upgrade notes](upgrading.md#native-machine-authentication-release-prerequisite).
-
-The default machine Secret is `toko-runner-oauth`, with keys `clientId` and `clientSecret`. It authenticates the runner to Tokonoma; it is not an employee login or an integration credential. Do not distribute it to coding agents. Changing its client ID changes the identity that owns private investigation records.
+The runner’s machine Secret contains the keys `clientId` and `clientSecret`. It authenticates the runner to Tokonoma; it is not an employee login or an integration credential. Do not distribute it to coding agents. Changing its client ID changes the identity that owns private investigation records.
 
 Preserve a recoverable copy of this Secret. If it is lost, restore it before the next Helm run to avoid generating a new credential. An existing retained Secret with missing keys, a mismatched client ID, or an empty or whitespace-padded secret is rejected until repaired or restored.
 
-The Grafana caller token authenticates the runner to the adapter. It does not replace the customer-supplied Grafana Viewer token. [Offline rendering](#offline-rendering) needs stable credentials supplied separately.
-
-With `sumoMcp` enabled, Helm also generates `toko-sumo-mcp-auth`, the token the runner presents to the Sumo Logic server. Upgrades reuse it. Unlike the Secrets above, it is deleted when you disable the server or uninstall, and generated again when needed.
+Helm separately generates and retains the Grafana caller token. It authenticates the runner to the adapter. It does not replace the customer-supplied Grafana Viewer token. [Offline rendering](#offline-rendering) needs stable credentials supplied separately.
 
 ## Supply credentials in commands
 
@@ -104,15 +110,17 @@ runner:
 
 ## Offline rendering
 
-Client-only `helm template` and GitOps rendering cannot look up the [generated Secrets](#what-helm-creates). Supply stable `postgres.auth.password` and `grafanaMcp.auth.token` values with `--set-literal`, or use externally managed Secrets, before rendering. With `sumoMcp` enabled, create a Secret holding a random token and name it in `sumoMcp.authSecretRef`. Use the [explicit native machine credential](alert-investigations.md#gitops-or-an-existing-native-machine-secret) for the runner. Repeatedly generating new passwords can break an existing installation.
+GitOps can use the bootstrap Job for the [three internal Secrets](#what-the-chart-creates). For plain `kubectl apply`, use the same namespace for `helm template` and `kubectl apply`. Apply the Job with its ServiceAccount, Role and RoleBinding. Wait for the rendered Job to complete.
 
-For external references, use `postgres.auth.existingSecret` with `postgres.auth.secretKey`; the [external PostgreSQL example](external-postgres.md#3-save-the-values) shows the shape. Use the commented Secret alternatives in the [values example](../examples/values.yaml). For token changes, follow [credential rotation](#renew-and-rotate). Rendering does not check third-party token permissions; verify the integration after deployment.
+If the Job fails, check its logs with `kubectl -n tokonoma logs job/REPLACE_WITH_JOB_NAME`. Fix the cause, delete the failed Job and reapply the render. An unchanged apply does not rerun a finished Job. After success, you can delete the Job, ServiceAccount, Role and RoleBinding.
+
+For the optional Grafana MCP adapter, supply a stable `grafanaMcp.auth.token`. To use an existing caller Secret instead, set `grafanaMcp.auth.createSecret: false` and configure `grafanaMcp.envValueFrom.MCP_GRAFANA_SERVER_TOKEN.secretKeyRef`.
 
 ## Renew and rotate
 
 For direct inputs, [apply the configuration change](upgrading.md#before-changing-configuration) with a `--set-literal` argument for each changed credential. Changed `credentials.anthropicApiKey`, `credentials.slackBotToken`, `credentials.slackAppToken`, and `credentials.alertmanagerToken` values trigger their consumers' rollouts automatically. Externally managed Secrets require explicit restarts.
 
-To rotate the generated machine login, keep its Secret name and `clientId`, replace only `clientSecret` through your secret-management workflow, then [apply the configuration change](upgrading.md#before-changing-configuration). Use a nonempty secret without leading or trailing whitespace. The configuration change restarts both MCP instances and the runner. Do not delete the Secret to rotate it. For an explicit native client, update its `secretRef.checksum` and follow [configured-client rotation](oauth.md#choose-oauth-client-admission).
+To rotate the generated machine login, keep its Secret name and `clientId`, replace only `clientSecret` through your secret-management workflow, then restart both MCP instances and the runner. Use a nonempty secret without leading or trailing whitespace. Do not delete the Secret to rotate it. For an explicit native client, update its `secretRef.checksum` and follow [configured-client rotation](oauth.md#choose-oauth-client-admission).
 
 Use this table for changes that need a manual restart. Names shown are the defaults; substitute any configured overrides.
 

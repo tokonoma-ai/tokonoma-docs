@@ -116,7 +116,7 @@ runner:
       enabled: true
 
   # Leave tokoMcp.url and tokoMcp.oauthClientSecretRef unset for the generated local login.
-  # Keep existing working credentials on upgrades. GitOps or an external MCP needs an
+  # Keep existing working credentials on upgrades. An external MCP needs an
   # explicit Secret reference and client declaration; see references/alert-investigations.md.
 
   # Uncomment mcpServers and only the connections you use. Keep one combined list.
