@@ -22,7 +22,7 @@ Bundled PostgreSQL needs no additional setup. For external PostgreSQL (`postgres
 
 ## Before you start
 
-Prepare the runner in your saved `values.yaml`. Follow [credential setup](credentials.md#supply-credentials-in-commands) for the license and model key. Complete the required [Slack app setup](slack-app.md) for the standard installation. Use the installation's [input conventions](install.md#inputs-and-placeholders).
+Prepare the runner in your saved `values.yaml`. Follow [credential setup](credentials.md#supply-credentials-in-commands) for the license and model credentials. Complete the required [Slack app setup](slack-app.md) for the standard installation. Use the installation's [input conventions](install.md#inputs-and-placeholders).
 
 | Input | Meaning and source | Required when |
 |---|---|---|

@@ -145,7 +145,7 @@ A Slack session coordinates teammates and their agents. Starting one does not it
 
 ## Choose what to enable
 
-Questions and session timelines require multiplayer to be enabled. They and automatic alert relevance checks use the required model key and send relevant content to the model provider. During an analysis outage, `help` remains available. With incident sessions enabled, exact session commands such as `state`, `stop`, and `resume` also remain available. Full record buttons need a valid Tokonoma license.
+Questions and session timelines require multiplayer to be enabled. They and automatic alert relevance checks use the configured API key or Bedrock IAM role and send relevant content to the model provider. During an analysis outage, `help` remains available. With incident sessions enabled, exact session commands such as `state`, `stop`, and `resume` also remain available. Full record buttons need a valid Tokonoma license.
 
 Automatic memory recall on alerts is off by default. To make the app reply to alerts from other apps, set `mcp.slack.autoRecallEnabled: true` in `values.yaml` and [apply the configuration change](upgrading.md#before-changing-configuration).
 

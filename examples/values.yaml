@@ -18,7 +18,9 @@ llm:
   #   name: REPLACE_WITH_ANTHROPIC_SECRET_NAME
   #   key: REPLACE_WITH_ANTHROPIC_SECRET_KEY
   # For Amazon Bedrock, change provider above to bedrock and set region below.
-  # Use one apiKeySecret block, pointing to the Bedrock key; see references/amazon-bedrock.md.
+  # For IAM, set bedrockAuth to iam, omit apiKeySecret and configure both
+  # ServiceAccounts as shown in references/amazon-bedrock.md.
+  # bedrockAuth: apiKey  # apiKey (default) or iam
   # region: REPLACE_WITH_REGION
   # apiKeySecret:
   #   name: REPLACE_WITH_BEDROCK_SECRET_NAME

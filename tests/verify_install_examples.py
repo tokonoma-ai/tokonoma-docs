@@ -124,7 +124,7 @@ def case_values(base: dict, platform: bool, exposed: bool, provider: str, inline
 
 
 def validate_render(documents: list[dict], platform: bool, exposed: bool, provider: str,
-                    expected_model: str, inline: bool) -> None:
+                    expected_model: str, inline: bool, iam: bool = False) -> None:
     primary = environment(documents, 'toko-mcp')
     sibling = environment(documents, 'toko-mcp-unattended')
     check(('TOKO_MCP_DISABLE_TELEMETRY_TOOLS' not in primary) == platform, 'Primary telemetry gate mismatch')
@@ -154,9 +154,23 @@ def validate_render(documents: list[dict], platform: bool, exposed: bool, provid
         check(any(p['port'] == 7281 for p in service['spec']['ports']), 'OTLP gRPC port not exposed internally')
     for name in ('toko-mcp', 'toko-mcp-unattended', 'toko-runner'):
         env = environment(documents, name)
-        check(('AWS_BEARER_TOKEN_BEDROCK' in env) == (provider == 'bedrock'), f'{name}: Bedrock key routing mismatch')
+        check(('AWS_BEARER_TOKEN_BEDROCK' in env) == (provider == 'bedrock' and not iam), f'{name}: Bedrock key routing mismatch')
         check(('ANTHROPIC_API_KEY' in env) == (provider == 'anthropic'), f'{name}: Anthropic key routing mismatch')
         check(env['ANTHROPIC_MODEL']['value'] == expected_model, f'{name}: chart default model was not retained')
+        if iam:
+            check(env['BEDROCK_AUTH_MODE']['value'] == 'iam', f'{name}: IAM mode missing')
+            check(env['AWS_REGION']['value'] == 'us-west-2', f'{name}: wrong Bedrock region')
+            runner = name == 'toko-runner'
+            switch, value = ('CLAUDE_CODE_USE_BEDROCK', '1') if runner else ('MEMORY_LLM_PROVIDER', 'bedrock')
+            check(env[switch]['value'] == value, f'{name}: Bedrock provider missing')
+            account = 'tokonoma-runner' if runner else 'tokonoma-mcp'
+            pod = resource(documents, 'Deployment', name)['spec']['template']['spec']
+            check(pod['serviceAccountName'] == account, f'{name}: wrong ServiceAccount')
+            annotations = resource(documents, 'ServiceAccount', account)['metadata']['annotations']
+            check(annotations['eks.amazonaws.com/role-arn'] == 'arn:aws:iam::111122223333:role/tokonoma-bedrock',
+                  f'{account}: wrong IRSA role')
+        else:
+            check('BEDROCK_AUTH_MODE' not in env, f'{name}: unexpected Bedrock auth mode')
         if inline:
             check(env['ANTHROPIC_API_KEY']['valueFrom']['secretKeyRef']['name'] == 'toko-anthropic', f'{name}: inline credential not selected')
     if inline:
@@ -187,11 +201,20 @@ def main() -> None:
               'source_sha256': hashlib.sha256(source_text.encode()).hexdigest(),
               'collector': check_collector(docs / 'examples/customer-otel-collector.yaml'),
               'cases': [], 'not_run': ['live Kubernetes deployment', 'third-party auth', 'live telemetry ingestion', 'collector binary validation']}
-    cases = [(p, e, provider, False) for p in (False, True) for e in (False, True) for provider in ('anthropic', 'bedrock')]
-    cases.append((False, False, 'anthropic', True))
-    for platform, exposed, provider, inline in cases:
+    cases = [(p, e, provider, 'secret') for p in (False, True) for e in (False, True) for provider in ('anthropic', 'bedrock')]
+    cases.append((False, False, 'anthropic', 'inline'))
+    cases.append((False, False, 'bedrock', 'iam'))
+    for platform, exposed, provider, auth in cases:
+        inline = auth == 'inline'
         name = f'{"platform" if platform else "external"}-{"exposed" if exposed else "private"}-{provider}' + ('-inline' if inline else '')
         values = case_values(base, platform, exposed, provider, inline)
+        if auth == 'iam':
+            name += '-iam'
+            section = (docs / 'references/amazon-bedrock.md').read_text().split('### IAM role', 1)[1]
+            example = yaml.safe_load(section.split('```yaml\n', 1)[1].split('```', 1)[0])
+            values['llm'] = example['llm']
+            values['runner'].update(example['runner'])
+            values['objectStorage'] = example['objectStorage']
         path = output / f'{name}.yaml'
         path.write_text(yaml.safe_dump(values, sort_keys=False))
         render = subprocess.run([args.helm, 'template', 'toko', str(chart), '--namespace', 'tokonoma', '--values', str(path)], text=True, capture_output=True)
@@ -199,7 +222,7 @@ def main() -> None:
         (output / f'{name}.stderr').write_text(render.stderr)
         check(render.returncode == 0, f'{name}: helm template failed: {render.stderr}')
         documents = [d for d in yaml.safe_load_all(render.stdout) if d]
-        validate_render(documents, platform, exposed, provider, expected_model, inline)
+        validate_render(documents, platform, exposed, provider, expected_model, inline, iam=auth == 'iam')
         lint = subprocess.run([args.helm, 'lint', str(chart), '--values', str(path)], text=True, capture_output=True)
         (output / f'{name}.lint.txt').write_text(lint.stdout + lint.stderr)
         check(lint.returncode == 0, f'{name}: helm lint failed: {lint.stdout}{lint.stderr}')

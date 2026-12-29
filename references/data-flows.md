@@ -34,7 +34,7 @@ Your coding agent uses its own model provider. Tokonoma's MCP services and runne
 
 | Caller or feature | Destination | Data and purpose |
 | --- | --- | --- |
-| Tokonoma MCP services: duplicate review | Anthropic API when an Anthropic key is supplied (`credentials.anthropicApiKey` or `llm.apiKeySecret`) and `llm.serverFeatures` is not `false` | Record titles, summaries, bodies, and reference URLs to check for duplicates |
+| Tokonoma MCP services: duplicate review | Anthropic API or Amazon Bedrock when a key or Bedrock IAM role is configured and `llm.serverFeatures` is not `false` | Record titles, summaries, bodies, and reference URLs to check for duplicates |
 | Native `@Tokonoma` Slack app | Slack API and Socket Mode; the interactive MCP service opens outbound connections | Invited-channel messages and history come in; requested records, session updates, and investigation results go to Slack |
 | Tokonoma MCP services: model-backed Slack features | Selected Anthropic API or Amazon Bedrock provider and `llm.serverFeatures` setting | Relevant channel messages, session evidence, and memory content for questions, relevance checks, and timelines |
 | Runner: monitoring and automatic investigations | Selected Anthropic API or Amazon Bedrock provider | Service metadata, selected telemetry, alerts, retrieved records, and tool results used to configure monitoring, assess findings, and investigate; results are saved in Tokonoma and sent to configured Slack destinations |

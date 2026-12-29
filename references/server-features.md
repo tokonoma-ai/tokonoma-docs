@@ -6,7 +6,7 @@ The MCP server makes its own model calls for these features, to the Anthropic AP
 - Slack triage: interpreting `@Tokonoma` questions when [multiplayer is enabled](slack-app.md#optional-incident-sessions) and, when automatic recall is enabled, deciding which memories to post in response to alerts. With multiplayer off, unmatched mentions return help without model interpretation or memory recall.
 - Slack incident timelines, when multiplayer is enabled.
 
-These features are required for a complete Tokonoma installation. They use the same key as the runner and turn on whenever the installation has that key. Only Anthropic API and Amazon Bedrock credentials are supported. This guide applies to chart [0.41.0](upgrading.md#one-anthropic-key-040x-to-0410-or-later) or later.
+These features are required for a complete Tokonoma installation. They turn on by default with a shared API key or Bedrock IAM role. Only Anthropic API and Amazon Bedrock credentials are supported. This guide applies to chart [0.41.0](upgrading.md#one-anthropic-key-040x-to-0410-or-later) or later.
 
 ## If the features are off
 
@@ -14,9 +14,9 @@ Search can still collapse identical re-saves, but model-based duplicate review, 
 
 The features are also off when the server has no credential for the selected model provider, for example when a legacy setup puts its only credential in `runner.extraEnv`. The install notes printed by Helm say so.
 
-## Configure the key
+## Configure model access
 
-One key serves the whole installation. On Bedrock, follow [Amazon Bedrock](amazon-bedrock.md). For an Anthropic key, use one of two ways:
+For a Bedrock API key or IAM role, follow [Amazon Bedrock](amazon-bedrock.md). For an Anthropic key, use one of two ways:
 
 - Inline: follow [credential setup](credentials.md#supply-credentials-in-commands) and pass `--set-literal 'credentials.anthropicApiKey=REPLACE_WITH_ANTHROPIC_API_KEY'` through the [installation command](install.md#3-install) or [configuration change](upgrading.md#before-changing-configuration). The chart creates the Secret. Fill the key placeholder locally, not in chat.
 - Existing Secret: set `llm.apiKeySecret` as shown in [values.yaml](../examples/values.yaml); see [existing Secret setup](credentials.md#use-existing-kubernetes-secrets). `llm.apiKeySecret` takes precedence over `credentials.anthropicApiKey`.
@@ -36,7 +36,7 @@ Expected output: `anthropic`, or `bedrock` on Amazon Bedrock. Empty output means
 
 ## Temporarily stop the features
 
-To stop them for maintenance, set `llm.serverFeatures: false` in `values.yaml` and [apply the configuration change](upgrading.md#before-changing-configuration). The runner keeps the key.
+To stop them for maintenance, set `llm.serverFeatures: false` in `values.yaml` and [apply the configuration change](upgrading.md#before-changing-configuration). The runner keeps its model access.
 
 Set `llm.serverFeatures: true` and repeat the upgrade when maintenance ends. Omitting the setting can preserve the saved `false`; an explicit `true` also takes precedence over the legacy `mcp.memoryLlm.enabled` setting.
 
