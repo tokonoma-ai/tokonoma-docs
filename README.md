@@ -6,11 +6,11 @@ Tokonoma monitors your services, investigates changes and alerts, and shares fin
 
 The quickest setup uses your existing telemetry provider, required Slack connection, and a private MCP service. It needs no shared MCP hostname or ingress. The installer creates the runner's internal machine login; engineers can add their own MCP query access later.
 
-Choose these two options before installation:
+Choose a telemetry query source for Agentic Monitoring before installation. Use existing telemetry, add Tokonoma’s telemetry platform, or use both. Then ask about these two optional features:
 
 | Choice | What to prepare |
 | --- | --- |
-| Use Tokonoma's telemetry platform? | Use the [telemetry platform](references/telemetry-platform.md) to store and query logs and traces in your cloud. Prepare [AWS](references/cloud-providers/aws.md) or [Google Cloud](references/cloud-providers/google-cloud.md) storage and identity. You can keep using existing telemetry providers. |
+| Add Tokonoma's telemetry platform? (Off unless selected.) | Use the [telemetry platform](references/telemetry-platform.md) to store and query logs and traces in your cloud. Prepare [AWS](references/cloud-providers/aws.md) or [Google Cloud](references/cloud-providers/google-cloud.md) storage and identity. You can keep using existing telemetry providers. |
 | Expose MCP for queries from coding agents? | Choose a private or public HTTPS hostname, routing, TLS, and human authentication using [shared access](references/team-access.md). This is independent of the telemetry platform. |
 
 Select either, both, or neither. The guide completes every option you select during the same installation. You can add options later using your saved configuration. When you choose the telemetry platform, finish setting up Tokonoma first, then use the [example OpenTelemetry collector](references/customer-telemetry.md) to connect your applications. The bundled collector only collects Tokonoma's own telemetry.
